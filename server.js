@@ -102,6 +102,17 @@ app.post('/api/admin/withdrawals/:id/status', requireAdmin, async (req, res) => 
     ['withdrawal_'+status, result.rows[0].player_id, JSON.stringify({ withdrawalId: result.rows[0].id, note: note || '' })]);
   res.json({ request: result.rows[0] });
 });
+app.post('/api/admin/players', requireAdmin, async (req, res) => {
+  const nickname = String(req.body?.nickname || '').trim().slice(0,80);
+  if (!nickname) return res.status(400).json({ error: 'Укажи ник игрока' });
+  const result = await pool.query(
+    'INSERT INTO moonup_players(nickname,balance) VALUES($1,0) RETURNING id,nickname,balance,created_at',
+    [nickname]
+  );
+  await pool.query('INSERT INTO moonup_admin_audit(action,player_id,details) VALUES($1,$2,$3)',
+    ['player_created', result.rows[0].id, JSON.stringify({ nickname })]);
+  res.status(201).json({ player: result.rows[0] });
+});
 app.get('/api/admin/players', requireAdmin, async (_req, res) => {
   const result = await pool.query('SELECT id,nickname,balance,created_at FROM moonup_players ORDER BY id DESC LIMIT 300');
   res.json({ players: result.rows });

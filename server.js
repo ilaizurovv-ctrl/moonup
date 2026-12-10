@@ -105,13 +105,27 @@ app.post('/api/admin/withdrawals/:id/status', requireAdmin, async (req, res) => 
 app.post('/api/admin/players', requireAdmin, async (req, res) => {
   const nickname = String(req.body?.nickname || '').trim().slice(0,80);
   if (!nickname) return res.status(400).json({ error: 'Укажи ник игрока' });
-  const result = await pool.query(
+  const existing = await pool.query(
+    'SELECT id,nickname,balance,created_at FROM moonup_players WHERE LOWER(nickname)=LOWER($1) ORDER BY id DESC LIMIT 1',
+    [nickname]
+  );
+  const result = existing.rowCount ? existing : await pool.query(
     'INSERT INTO moonup_players(nickname,balance) VALUES($1,0) RETURNING id,nickname,balance,created_at',
     [nickname]
   );
   await pool.query('INSERT INTO moonup_admin_audit(action,player_id,details) VALUES($1,$2,$3)',
     ['player_created', result.rows[0].id, JSON.stringify({ nickname })]);
   res.status(201).json({ player: result.rows[0] });
+});
+app.get('/api/player/balance', async (req, res) => {
+  const nickname = String(req.query.nickname || '').trim().slice(0,80);
+  if (nickname.length < 2) return res.status(400).json({ error: 'Укажи ник' });
+  const result = await pool.query(
+    'SELECT id,nickname,balance FROM moonup_players WHERE LOWER(nickname)=LOWER($1) ORDER BY id DESC LIMIT 1',
+    [nickname]
+  );
+  if (!result.rowCount) return res.status(404).json({ error: 'Игрок с таким ником не зарегистрирован в системе баланса' });
+  res.json({ player: result.rows[0] });
 });
 app.get('/api/admin/players', requireAdmin, async (_req, res) => {
   const result = await pool.query('SELECT id,nickname,balance,created_at FROM moonup_players ORDER BY id DESC LIMIT 300');

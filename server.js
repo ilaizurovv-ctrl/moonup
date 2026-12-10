@@ -61,6 +61,8 @@ async function init() {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE moonup_withdrawals ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'nft';
+    ALTER TABLE moonup_withdrawals ADD COLUMN IF NOT EXISTS amount BIGINT NOT NULL DEFAULT 0;
     CREATE TABLE IF NOT EXISTS moonup_admin_audit (
       id BIGSERIAL PRIMARY KEY,
       action TEXT NOT NULL,
@@ -124,15 +126,18 @@ app.post('/api/admin/balance', requireAdmin, async (req, res) => {
   } catch (e) { await client.query('ROLLBACK'); throw e; }
   finally { client.release(); }
 });
-app.post('/api/withdrawals', async (req, res) => {
-  const { playerId, giftName, giftValue, recipient } = req.body || {};
-  if (!Number.isSafeInteger(Number(playerId)) || !String(giftName || '').trim() || String(giftName).length > 120)
-    return res.status(400).json({ error: 'Некорректная заявка' });
-  const result = await pool.query(
-    'INSERT INTO moonup_withdrawals(player_id,gift_name,gift_value,recipient) VALUES($1,$2,$3,$4) RETURNING id,status,created_at',
-    [playerId, String(giftName).trim(), Math.max(0, Math.min(100000000, Number(giftValue)||0)), String(recipient||'').slice(0,300)]);
-  res.status(201).json({ request: result.rows[0] });
+const withdrawalLimiter = rateLimit({ windowMs: 15 * 60_000, limit: 5, standardHeaders: true, legacyHeaders: false });
+app.post('/api/withdrawals', withdrawalLimiter, async (req, res) => {
+ const {kind,amount,giftName,giftValue,recipient,nickname}=req.body||{};
+ const name=String(giftName||'').trim(),to=String(recipient||'').trim(),playerName=String(nickname||'Игрок MoonUP').trim().slice(0,80)||'Игрок MoonUP',n=Number(amount);
+ if(!['stars','nft'].includes(kind)||!name||name.length>120||!to||to.length>160||/[<>]/.test(to)||(kind==='stars'&&(!Number.isSafeInteger(n)||n<1||n>100000000)))return res.status(400).json({error:'Некорректная заявка'});
+ const client=await pool.connect();
+ try{await client.query('BEGIN');const player=await client.query('INSERT INTO moonup_players(nickname,balance) VALUES($1,0) RETURNING id',[playerName]);
+ const result=await client.query('INSERT INTO moonup_withdrawals(player_id,kind,amount,gift_name,gift_value,recipient) VALUES($1,$2,$3,$4,$5,$6) RETURNING id,status,created_at',[player.rows[0].id,kind,kind==='stars'?n:0,name,Math.max(0,Math.min(100000000,Number(giftValue)||0)),to]);
+ await client.query('COMMIT');res.status(201).json({request:result.rows[0]});
+ }catch(e){await client.query('ROLLBACK');throw e;}finally{client.release();}
 });
+
 app.use((err, _req, res, _next) => {
   console.error(err);
   res.status(500).json({ error: 'Внутренняя ошибка сервера' });

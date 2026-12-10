@@ -81,3 +81,4 @@ function playEgg(i){let b=100+i*100;if(st.bal<b)return toast('Не хватае�
 document.getElementById('eggGrid').innerHTML=[['🥚','Обычное',100],['🪺','Редкое',200],['🐉','Драконье',300],['✨','Мистическое',500]].map((x,i)=>'<div class="tile case"><div class="case-art">'+x[0]+'</div><h3>'+x[1]+'</h3><div class="case-foot"><span class="price">✦ '+x[2]+'</span><button class="btn dark" onclick="playEgg('+i+')">Открыть</button></div></div>').join('');
 render();go('home');
 </script></body></html>
+<!-- Render deploy trigger -->

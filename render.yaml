@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: moonup-api
+    runtime: node
+    region: frankfurt
+    plan: free
+    branch: main
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: losgram-db
+          property: connectionString
+      - key: ADMIN_USERNAME
+        value: Owner
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: APP_ORIGIN
+        value: https://moonup-wgah.onrender.com

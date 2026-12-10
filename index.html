@@ -27,7 +27,16 @@
 <section class="page" id="page-raffles"><div class="section-head"><div><h2>Розыгрыши MoonUP</h2><p>Розыгрыши MoonUP</p></div><span class="tag">РОЗЫГРЫШ</span></div><div class="grid" id="raffleGrid"></div><div class="panel"><h3>Как это работает</h3><p class="sub">Внутренние очки MoonUP. Вывод и передача NFT требуют отдельного подключения кошелька и сервиса выплат.</p></div></section>
 <section class="page" id="page-upgrade"><div class="upgrade-screen">
 <div class="upgrade-heading"><div><div class="eyebrow">MOONUP · GIFT UPGRADE</div><h2>Апгрейд</h2><p>Поставь подарок и выбери, что хочешь получить</p></div><span class="tag">DEMO</span></div>
-<div class="upgrade-wallet">⭐ <b id="upWallet">2 500</b> <span>виртуальных монет</span></div><div class="controls" style="margin:-14px 0 20px"><label class="sub">Добавить баланс в ставку <input class="select" id="upgradeBalanceBet" type="number" min="0" step="1" value="0" oninput="pickUpgrade()" style="width:155px"></label></div>
+<div class="upgrade-wallet">⭐ <b id="upWallet">2 500</b> <span>доступно на балансе</span></div>
+<div style="display:block;background:rgba(105,165,255,.12);border:1px solid rgba(105,165,255,.55);border-radius:16px;padding:16px;margin:12px 0 20px">
+ <div style="font-weight:800;font-size:16px;margin-bottom:6px">💰 Добавить баланс в ставку</div>
+ <div style="font-size:13px;color:var(--muted);margin-bottom:12px">Укажи, сколько виртуальных звёзд добавить к выбранным подаркам. Можно поставить только баланс.</div>
+ <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+  <input id="upgradeBalanceBet" type="number" min="0" step="1" value="0" inputmode="numeric" placeholder="Сумма звёзд" oninput="pickUpgrade()" style="flex:1;min-width:130px;width:100%;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--text);font-size:18px;font-weight:700">
+  <button type="button" class="btn dark" onclick="document.getElementById('upgradeBalanceBet').value=st.bal;pickUpgrade()">Весь баланс</button>
+ </div>
+ <div style="font-size:12px;color:var(--muted);margin-top:8px">Сумма ставки: подарки + баланс</div>
+</div>
 <div class="upgrade-gauge-wrap"><div class="upgrade-gauge" id="upgradeGauge"><div class="upgrade-gauge-inner"><span>Шанс</span><strong id="chance">—</strong><b id="chanceLabel">Выбери подарки</b></div></div><div class="gauge-marker">◆</div></div>
 <div class="upgrade-slots"><button class="upgrade-slot" id="upgradeFrom" onclick="document.getElementById('upgradeInventory').scrollIntoView({behavior:'smooth',block:'center'})"><span class="slot-emoji">＋</span><span class="slot-name">Выбери подарок</span><span class="slot-value">Твой предмет</span></button><button class="upgrade-slot target" id="upgradeTo" onclick="document.getElementById('targetPicker').scrollIntoView({behavior:'smooth',block:'center'})"><span class="slot-emoji">＋</span><span class="slot-name">Выбери цель</span><span class="slot-value">Желаемый предмет</span></button></div>
 <div class="upgrade-presets"><button onclick="setUpgradePreset('x',2)">X2</button><button onclick="setUpgradePreset('x',4)">X4</button><button onclick="setUpgradePreset('x',8)">X8</button><button onclick="setUpgradePreset('p',35)">35%</button><button onclick="setUpgradePreset('p',55)">55%</button><button onclick="setUpgradePreset('p',75)">75%</button></div>

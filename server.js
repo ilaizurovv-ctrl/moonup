@@ -1,4 +1,5 @@
 const express = require('express');
+const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const bcrypt = require('bcryptjs');
@@ -8,6 +9,7 @@ const crypto = require('crypto');
 const app = express();
 app.set('trust proxy', 1);
 app.use(helmet({ contentSecurityPolicy: false }));
+app.use(cors({ origin: process.env.APP_ORIGIN || 'https://moonup-wgah.onrender.com', methods: ['GET','POST','OPTIONS'], allowedHeaders: ['Content-Type','Authorization'] }));
 app.use(express.json({ limit: '32kb' }));
 app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: true, legacyHeaders: false }));
 
@@ -17,6 +19,7 @@ const ADMIN_USER = process.env.ADMIN_USERNAME || 'Owner';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const SESSION_SECRET = process.env.SESSION_SECRET || '';
 
+function safeEqual(a, b) { const x=Buffer.from(String(a)); const y=Buffer.from(String(b)); return x.length===y.length && crypto.timingSafeEqual(x,y); }
 function sign(value) {
   return crypto.createHmac('sha256', SESSION_SECRET).update(value).digest('hex');
 }
@@ -28,7 +31,7 @@ function requireAdmin(req, res, next) {
   const token = req.headers.authorization?.replace(/^Bearer\s+/i, '') || req.cookies?.moonup_admin;
   if (!token || !SESSION_SECRET) return res.status(401).json({ error: 'Требуется вход администратора' });
   const [payload, signature] = token.split('.');
-  if (!payload || !signature || !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(sign(payload)))) {
+  if (!payload || !signature || !safeEqual(signature, sign(payload))) {
     return res.status(401).json({ error: 'Недействительная сессия' });
   }
   try {
@@ -74,7 +77,7 @@ app.get('/health', async (_req, res) => {
 app.post('/api/admin/login', (req, res) => {
   const { username, password } = req.body || {};
   if (!ADMIN_PASSWORD || username !== ADMIN_USER || typeof password !== 'string' ||
-      !crypto.timingSafeEqual(Buffer.from(password), Buffer.from(ADMIN_PASSWORD))) {
+      !safeEqual(password, ADMIN_PASSWORD)) {
     return res.status(401).json({ error: 'Неверный логин или пароль' });
   }
   res.json({ token: makeSession(), expiresIn: 28800 });

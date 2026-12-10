@@ -17,7 +17,7 @@ services:
       - key: ADMIN_USERNAME
         value: Owner
       - key: ADMIN_PASSWORD
-        sync: false
+        generateValue: true
       - key: SESSION_SECRET
         generateValue: true
       - key: APP_ORIGIN
